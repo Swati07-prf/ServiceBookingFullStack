@@ -1,0 +1,5 @@
+import {Route,Routes} from "react-router-dom";
+import Navbar from "./components/Navbar";
+import ProtectedRoute from "./auth/ProtectedRoute";
+import Register from "./pages/Register";import Login from "./pages/Login";import Slots from "./pages/Slots";import MyBookings from "./pages/MyBookings";import AdminSlots from "./pages/AdminSlots";import AdminBookings from "./pages/AdminBookings";
+export default function App(){return <><Navbar/><main className="page-shell"><Routes><Route path="/" element={<Slots/>}/><Route path="/login" element={<Login/>}/><Route path="/register" element={<Register/>}/><Route path="/bookings" element={<ProtectedRoute><MyBookings/></ProtectedRoute>}/><Route path="/admin/slots" element={<ProtectedRoute requireAdmin><AdminSlots/></ProtectedRoute>}/><Route path="/admin/bookings" element={<ProtectedRoute requireAdmin><AdminBookings/></ProtectedRoute>}/><Route path="*" element={<Slots/>}/></Routes></main><footer className="site-footer">SlotWise - Care, on your time.</footer></>;}
