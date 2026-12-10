@@ -14,13 +14,13 @@ FastAPI, Pydantic v2, SQLAlchemy 2, PostgreSQL 16, psycopg 3, Alembic and PyJWT;
 
 ## Quick start (Docker)
 1. Copy `.env.example` to `.env`. Set a random `JWT_SECRET` (32+ characters), a strong `ADMIN_PASSWORD`, and a local `POSTGRES_PASSWORD`. Use alphanumeric DB passwords or URL-encode special characters in connection strings.
-2. Run `docker compose up --build` from this directory. PostgreSQL is published on host port 5433 (5432 was already occupied on the build workstation), the API on 8000 and the web app on 8081.
-3. Open <http://localhost:8081>. The API health check is <http://localhost:8000/api/health>; interactive docs are <http://localhost:8000/docs>.
+2. Run `docker compose up --build` from this directory. PostgreSQL is published on the host port set by `POSTGRES_HOST_PORT` (5433 by default), the API on `API_HOST_PORT` (8000 by default) and the web app on 8081. If the PostgreSQL host port is in use, choose a free port and update `DATABASE_URL` and `TEST_DATABASE_URL` in `.env` to match. If the API host port is in use, set `API_HOST_PORT` in `.env` to a free port.
+3. Open <http://localhost:8081>. The API health check and interactive docs are at `http://localhost:<API_HOST_PORT>/api/health` and `http://localhost:<API_HOST_PORT>/docs`.
 
 Seeding is on by default in Compose (`SEED_DEMO=true`): the configured admin is created and demo services/slots are added idempotently. Admin sign-in uses exactly the `ADMIN_EMAIL` and `ADMIN_PASSWORD` values in `.env`; there is no built-in production credential. Set `SEED_DEMO=false` to skip seed data.
 
 ## Local development
-Start the Compose PostgreSQL service, copy `.env.example` to `.env`, install backend dependencies, migrate and seed, then run Uvicorn. In another terminal install frontend packages and start Vite.
+Start the Compose PostgreSQL service, copy `.env.example` to `.env`, install backend dependencies, migrate and seed, then run Uvicorn. In another terminal install frontend packages and start Vite. If port 8000 is already in use, run the API on port 8001 and set `API_PROXY_TARGET` for Vite as shown below.
 
 ```powershell
 docker compose up -d postgres
@@ -28,15 +28,16 @@ Set-Location backend
 python -m pip install -r requirements-dev.txt
 alembic upgrade head
 python scripts/seed.py
-python -m uvicorn app.main:app --reload --port 8000
+python -m uvicorn app.main:app --reload --port 8001
 
 # another terminal
 Set-Location frontend
 npm.cmd install
-npm.cmd run dev
+$env:API_PROXY_TARGET = "http://localhost:8001"
+npm.cmd run dev -- --host 0.0.0.0 --port 8081
 ```
 
-Vite is served at `http://localhost:5173` and proxies `/api` to localhost:8000. Migrations can be upgraded with `alembic upgrade head` and rolled back with `alembic downgrade base`. Schema creation is migration-only; the application does not call `create_all`.
+Vite is served at `http://localhost:8081` and proxies `/api` to the configured API target (default `http://localhost:8000`). Migrations can be upgraded with `alembic upgrade head` and rolled back with `alembic downgrade base`. Schema creation is migration-only; the application does not call `create_all`.
 
 ## Configuration
 Copy `.env.example` to `.env` and configure values before running.

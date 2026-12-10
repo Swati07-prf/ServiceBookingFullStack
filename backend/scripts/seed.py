@@ -20,6 +20,7 @@ def seed():
             db.add(admin)
         else:
             admin.role = "admin"
+            admin.password_hash = hash_password(settings.admin_password)
         services = list(db.scalars(select(Service).order_by(Service.id)))
         if not services:
             services = [Service(name="General Consultation", description="A focused consultation.", duration_minutes=30), Service(name="Dental Cleaning", description="Routine dental cleaning.", duration_minutes=45), Service(name="Wellness Check", description="Preventive wellness screening.", duration_minutes=60)]
