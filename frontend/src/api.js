@@ -1,4 +1,5 @@
 const TOKEN_KEY="slotwise.token";
+const API_BASE_URL=(import.meta.env.VITE_API_BASE_URL||"").replace(/\/+$/,"");
 export class ApiError extends Error { constructor(message,status,fields={}){super(message);this.status=status;this.fields=fields;} }
 function normalise(data,status){
  const detail=data?.detail;
@@ -7,7 +8,7 @@ function normalise(data,status){
 }
 export async function api(path,options={}){
  const token=sessionStorage.getItem(TOKEN_KEY);const headers={...(options.body?{"Content-Type":"application/json"}:{}),...(token?{Authorization:`Bearer ${token}`}:{ }),...options.headers};
- let response;try{response=await fetch(`/api${path}`,{...options,headers});}catch{throw new ApiError("Unable to reach SlotWise. Check your connection.",0);}
+ let response;try{response=await fetch(`${API_BASE_URL}/api${path}`,{...options,headers});}catch{throw new ApiError("Unable to reach SlotWise. Check your connection.",0);}
  if(response.status===204)return null;let data={};try{data=await response.json();}catch{}
  if(!response.ok){if(response.status===401&&token)window.dispatchEvent(new Event("slotwise:unauthorized"));throw normalise(data,response.status);}
  return data;

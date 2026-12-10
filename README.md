@@ -52,8 +52,34 @@ Copy `.env.example` to `.env` and configure values before running.
 | `CANCEL_CUTOFF_HOURS` | User cancel/reschedule cutoff (default 2) |
 | `CORS_ORIGINS` | Comma-separated allowed browser origins |
 | `SEED_DEMO` | Compose seed toggle, default true |
+| `VITE_API_BASE_URL` | Public API origin for the frontend; leave empty for local `/api` requests |
 
 `CANCEL_CUTOFF_HOURS` also configures the UI tooltip/disabled state. All timestamps are stored in UTC; times are displayed in browser-local time. Bulk schedule windows are interpreted as UTC.
+
+## Public demo deployment (Vercel + Railway)
+
+The frontend is a Vite SPA and the API requires a persistent PostgreSQL database. Deploy the frontend to Vercel and the existing Docker backend plus PostgreSQL to Railway.
+
+### 1. Deploy the API and database on Railway
+
+1. Create a Railway project and add a PostgreSQL service.
+2. Add a service from this GitHub repository. Set its **Root Directory** to `/backend` so Railway builds `backend/Dockerfile`, then generate a public domain for the service.
+3. Configure the backend service variables:
+   - `DATABASE_URL`: reference the PostgreSQL service's `DATABASE_URL` (for example `${{Postgres.DATABASE_URL}}` if the database service is named `Postgres`). Standard `postgres://` and `postgresql://` URLs are converted to the installed psycopg driver automatically.
+   - `JWT_SECRET`: a unique random value of at least 32 characters.
+   - `ADMIN_EMAIL` and `ADMIN_PASSWORD`: set the demo administrator credentials. Use a strong password; do not commit it.
+   - `SEED_DEMO=true`
+   - `CORS_ORIGINS`: set this to the Vercel production origin after deploying the frontend, for example `https://your-project.vercel.app` (no trailing slash).
+4. Set the Railway service health check path to `/api/health`. On startup, the container runs migrations and seeds demo services and slots. The API listens on Railway's assigned `PORT`.
+
+### 2. Deploy the frontend on Vercel
+
+1. Import the same GitHub repository into Vercel and set **Root Directory** to `frontend`. Use the Vite defaults: build command `npm run build`, output directory `dist`.
+2. Add the `VITE_API_BASE_URL` environment variable with the Railway API's public origin, for example `https://your-api.up.railway.app` (no trailing slash), then deploy.
+3. Copy the production Vercel origin into the Railway backend's `CORS_ORIGINS` variable and redeploy the backend.
+4. Check `https://your-api.up.railway.app/api/health`, then sign in at the Vercel URL with the `ADMIN_EMAIL` and `ADMIN_PASSWORD` configured in Railway.
+
+The Vercel project uses `frontend/vercel.json` for React Router deep links. Do not upload `.env` files or put database/JWT credentials in Vercel's `VITE_*` variables; Vite variables are public in the browser bundle. For real production use, disable demo seeding, configure database backups, and add appropriate abuse protection.
 
 ## Tests
 - Backend: create the separate test database (`slotwise_test` is initialized by a fresh Compose volume), set `JWT_SECRET`, `DATABASE_URL` and `TEST_DATABASE_URL`, then run `python -m pytest -v` from `backend`.
